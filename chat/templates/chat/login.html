@@ -1,0 +1,60 @@
+{% extends 'chat/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="d-flex flex-column align-items-center justify-content-center vh-100" style="background-color: #f0f2f5;">
+    <!-- WhatsApp Web Header Green Band -->
+    <div
+        style="position: absolute; top: 0; left: 0; width: 100%; height: 222px; background-color: #00a884; z-index: 0;">
+    </div>
+
+    <div class="container" style="z-index: 1; max-width: 1000px;">
+        <div class="d-flex align-items-center mb-4 text-white">
+            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor"
+                class="bi bi-whatsapp me-2" viewBox="0 0 16 16">
+                <path
+                    d="M13.601 2.326A7.85 7.85 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.9 7.9 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.9 7.9 0 0 0 13.6 2.326zM7.994 14.521a6.6 6.6 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.56 6.56 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592m3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.73.73 0 0 0-.529.247c-.182.198-.691.677-.691 1.654s.71 1.916.81 2.049c.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232" />
+            </svg>
+            <h4 class="mb-0 text-uppercase" style="letter-spacing: 1px;">WhatsApp Web UI</h4>
+        </div>
+
+        <div class="card shadow border-0" style="border-radius: 3px; min-height: 400px;">
+            <div class="row g-0 h-100">
+                <div class="col-md-6 p-5">
+                    <h3 class="fw-light mb-4" style="color: #41525d;">Use WhatsApp on your computer</h3>
+
+                    <ol class="text-muted mb-5" style="font-size: 1.1rem; line-height: 2; padding-left: 1.2rem;">
+                        <li>We've made registration ultra-easy!</li>
+                        <li>Just enter your desired username.</li>
+                        <li>No passwords, no fuss, instant login.</li>
+                        <li>Start chatting immediately.</li>
+                    </ol>
+
+                    <form method="post" action="{% url 'login' %}">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <input type="text" name="username" class="form-control form-control-lg border-bottom-only"
+                                placeholder="Enter your username to begin" required
+                                style="border: none; border-bottom: 2px solid #00a884; border-radius: 0; background: transparent; padding-left: 0;">
+                        </div>
+                        <button type="submit" class="btn btn-success btn-lg mt-3 px-5 rounded-pill"
+                            style="background-color: #00a884; border: none;">Get Started</button>
+                    </form>
+                </div>
+                <!-- Right side decoration like a QR code placeholder -->
+                <div class="col-md-6 d-flex align-items-center justify-content-center bg-light border-start">
+                    <div class="text-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" fill="#00a884"
+                            class="bi bi-qr-code-scan mb-4 opacity-50" viewBox="0 0 16 16">
+                            <path
+                                d="M0 .5A.5.5 0 0 1 .5 0h3a.5.5 0 0 1 0 1H1v2.5a.5.5 0 0 1-1 0zm12 0a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-1 0V1h-2.5a.5.5 0 0 1-.5-.5M.5 15a.5.5 0 0 1-.5-.5v-3a.5.5 0 0 1 1 0V15h2.5a.5.5 0 0 1 0 1h-3a.5.5 0 0 1-.5-.5M15 15h-2.5a.5.5 0 0 1 0-1H15v-2.5a.5.5 0 0 1 1 0v3a.5.5 0 0 1-.5.5" />
+                            <path d="M3 3h10v10H3z" opacity="0.2" />
+                        </svg>
+                        <p class="text-muted">Instant Access<br>No Password Required</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

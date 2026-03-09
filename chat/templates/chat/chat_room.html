@@ -1,0 +1,646 @@
+{% extends 'chat/base.html' %}
+{% block content %}
+<div class="container-fluid p-0 d-flex vh-100 wa-app-container">
+    <!-- Left Sidebar -->
+    <div class="wa-sidebar d-none d-md-flex flex-column border-end flex-shrink-0">
+        <!-- Sidebar Header -->
+        <div class="wa-header d-flex justify-content-between align-items-center px-3 py-2">
+            <div class="d-flex align-items-center">
+                <div class="wa-avatar bg-secondary text-white fw-bold d-flex justify-content-center align-items-center rounded-circle me-3 fs-5"
+                    style="width: 40px; height: 40px;">
+                    {{ user.username.0|upper }}
+                </div>
+                <span class="fw-bold text-dark">{{ user.username }}</span>
+            </div>
+            <div class="wa-header-actions text-muted fs-5 d-flex gap-3">
+                <i class="bi bi-chat-left-text-fill" title="New Chat" data-bs-toggle="modal"
+                    data-bs-target="#newRoomModal" style="cursor: pointer;"></i>
+                <a href="{% url 'logout' %}" class="text-muted"><i class="bi bi-box-arrow-right" title="Logout"></i></a>
+            </div>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="wa-search bg-white p-2 border-bottom">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-light border-0 px-3 text-muted"><i class="bi bi-search"></i></span>
+                <input type="text" id="chat-search-input" class="form-control bg-light border-0 shadow-none text-muted"
+                    placeholder="Search or start new chat">
+            </div>
+        </div>
+
+        <!-- Chat List -->
+        <div class="wa-chat-list flex-grow-1 overflow-auto bg-white">
+            {% for r in rooms %}
+            <a href="{% url 'chat_room' r.name %}" class="text-decoration-none">
+                <div
+                    class="wa-chat-item d-flex align-items-center px-3 py-2 border-bottom {% if r.name == room.name %}wa-active-chat bg-light{% else %}wa-hover-bg{% endif %}">
+                    <div class="wa-avatar bg-success text-white fw-bold d-flex justify-content-center align-items-center rounded-circle me-3 fs-5"
+                        style="width: 50px; height: 50px;">
+                        #
+                    </div>
+                    <div class="flex-grow-1 w-100 overflow-hidden">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0 text-dark text-truncate">{{ r.name }}</h6>
+                            <small class="text-muted" style="font-size: 0.75rem;">Join</small>
+                        </div>
+                        <p class="mb-0 text-muted small text-truncate">Click to view...</p>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Right Chat Area: Active Chat -->
+    <div class="wa-main flex-grow-1 d-flex flex-column h-100 w-100">
+        <!-- Chat Header -->
+        <div class="wa-header d-flex justify-content-between align-items-center px-3 py-2 border-start">
+            <div class="d-flex align-items-center flex-grow-1 cursor-pointer">
+                <!-- Mobile back button -->
+                <a href="{% url 'chat_rooms' %}" class="d-md-none me-3 text-muted border-0 bg-transparent fs-4"><i
+                        class="bi bi-arrow-left"></i></a>
+
+                <div class="bg-success text-white fw-bold d-flex justify-content-center align-items-center rounded-circle me-3 fs-5"
+                    style="width: 45px; height: 45px;">
+                    #
+                </div>
+                <div class="d-flex flex-column">
+                    <h5 class="mb-0 fw-bold">{{ room.name }}</h5>
+                    <small class="text-muted" style="font-size: 0.8rem;">Click here for group info</small>
+                </div>
+            </div>
+            <div class="wa-header-actions text-muted fs-4 d-flex gap-3 align-items-center">
+                <i class="bi bi-moon-fill cursor-pointer fs-5" onclick="toggleDarkMode()" title="Toggle Dark Mode"></i>
+                <i class="bi bi-search cursor-pointer fs-5" id="chat-search-toggle" title="Search Messages"></i>
+                <i class="bi bi-three-dots-vertical cursor-pointer fs-5"></i>
+            </div>
+        </div>
+
+        <!-- In-Chat Search Bar -->
+        <div id="in-chat-search-bar" class="bg-white p-2 border-bottom d-none">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-light border-0 px-3 text-muted"><i class="bi bi-search"></i></span>
+                <input type="text" id="in-chat-search-input"
+                    class="form-control bg-light border-0 shadow-none text-muted" placeholder="Search messages...">
+                <button class="btn btn-light border-0 text-muted" id="close-chat-search"><i
+                        class="bi bi-x-lg"></i></button>
+            </div>
+        </div>
+
+        <!-- Chat Body -->
+        <div class="wa-chat-body flex-grow-1 overflow-auto px-4 py-3 position-relative" id="chat-log">
+            <!-- Background Image Pattern -->
+            <div class="chat-bg-pattern"></div>
+
+            {% for msg in messages %}
+            <div class="message-wrapper {% if msg.sender == user %}message-out{% else %}message-in{% endif %} position-relative z-1"
+                data-msg-id="{{ msg.id }}" id="msg-wrapper-{{ msg.id }}">
+                <div class="message-bubble shadow-sm position-relative parent-hover-actions">
+                    <!-- Tail -->
+                    <span class="tail-container"></span>
+
+                    <!-- Hover Actions Menu (Delete/React) -->
+                    <div class="message-actions position-absolute d-none bg-white rounded shadow-sm px-1 z-3"
+                        style="top: -15px; right: 0;">
+                        <!-- Simple Reactions -->
+                        <span class="cursor-pointer mx-1" onclick="reactMessage({{ msg.id }}, '👍')">👍</span>
+                        <span class="cursor-pointer mx-1" onclick="reactMessage({{ msg.id }}, '❤️')">❤️</span>
+                        <span class="cursor-pointer mx-1" onclick="reactMessage({{ msg.id }}, '😂')">😂</span>
+                        {% if msg.sender == user and not msg.is_deleted %}
+                        <span class="cursor-pointer mx-1 border-start ps-1 text-danger"
+                            onclick="deleteMessage({{ msg.id }})"><i class="bi bi-trash" title="Delete"></i></span>
+                        {% endif %}
+                    </div>
+
+                    {% if msg.is_deleted %}
+                    <div class="message-text pe-5 fst-italic text-muted">🚫 This message was deleted</div>
+                    {% else %}
+                    {% if msg.sender != user %}
+                    <div class="message-sender">{{ msg.sender.username }}</div>
+                    {% endif %}
+
+                    <!-- Attachment Rendering -->
+                    {% if msg.attachment %}
+                    <div class="message-attachment mb-1 mt-1">
+                        {% if msg.attachment_type == 'image' %}
+                        <img src="{{ msg.attachment.url }}" alt="Image" class="img-fluid rounded"
+                            style="max-height: 250px;">
+                        {% elif msg.attachment_type == 'video' %}
+                        <video src="{{ msg.attachment.url }}" controls class="img-fluid rounded"
+                            style="max-height: 250px;"></video>
+                        {% elif msg.attachment_type == 'audio' %}
+                        <audio src="{{ msg.attachment.url }}" controls style="max-width: 250px;"></audio>
+                        {% else %}
+                        <a href="{{ msg.attachment.url }}" target="_blank"
+                            class="d-flex align-items-center text-decoration-none">
+                            <i class="bi bi-file-earmark-fill fs-3 text-secondary me-2"></i>
+                            <span class="text-truncate" style="max-width: 200px;">File Attachment</span>
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    {% if msg.message %}
+                    <div class="message-text pe-5">{{ msg.message }}</div>
+                    {% endif %}
+                    {% endif %}
+
+                    <!-- Reaction Badge -->
+                    <div class="reaction-badge position-absolute" id="reaction-{{ msg.id }}"
+                        style="bottom: -12px; right: 10px; background: white; border-radius: 12px; padding: 2px 4px; font-size: 0.8rem; box-shadow: 0 1px 2px rgba(0,0,0,0.2); z-index: 2; {% if not msg.reaction %}display: none;{% endif %}">
+                        <span id="reaction-text-{{ msg.id }}">{{ msg.reaction|default:"" }}</span>
+                    </div>
+
+                    <div class="message-time position-absolute bottom-0 end-0 mb-1 me-2 d-flex align-items-end"
+                        style="background: rgba(255,255,255,0.4); border-radius: 4px; padding: 0 4px;">
+                        {{ msg.timestamp|date:"H:i" }}
+                        {% if msg.sender == user %}
+                        <i class="bi bi-check2-all ms-1 text-primary fs-6 lh-1" style="margin-bottom: -1px;"></i>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="text-center w-100 position-relative z-1 mb-4" id="no-messages">
+                <span class="bg-white rounded px-3 py-1 shadow-sm text-muted" style="font-size: 0.85rem;">🔒 Messages
+                    are end-to-end encrypted. No one outside of this chat, not even WhatsApp, can read or listen to
+                    them.</span>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Chat Footer (Input) -->
+        <div class="wa-footer d-flex align-items-center px-3 py-2 bg-light position-relative">
+            <!-- Loading overlay for uploads -->
+            <div id="upload-overlay"
+                class="position-absolute top-0 start-0 w-100 h-100 bg-light d-flex align-items-center justify-content-center z-3"
+                style="display: none !important; opacity: 0.8;">
+                <div class="spinner-border text-success spinner-border-sm" role="status"></div>
+                <span class="ms-2 small text-muted">Sending...</span>
+            </div>
+
+            <i class="bi bi-emoji-smile fs-4 text-muted mx-2 cursor-pointer"></i>
+            <i class="bi bi-paperclip fs-4 text-muted mx-2 cursor-pointer"
+                onclick="document.getElementById('file-input').click();"></i>
+
+            <form id="file-upload-form" style="display: none;">
+                {% csrf_token %}
+                <input type="file" id="file-input" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx">
+            </form>
+
+            <div class="flex-grow-1 mx-2">
+                <input type="text" id="chat-message-input"
+                    class="form-control form-control-lg shadow-none border-0 px-3 rounded-pill input-bg-override"
+                    placeholder="Type a message">
+            </div>
+
+            <!-- Send / Record Button -->
+            <button id="chat-message-submit" class="border-0 bg-transparent text-muted ms-2 ps-1"
+                style="display: none;">
+                <i class="bi bi-send-fill fs-4 text-success" id="send-btn-icon"></i>
+            </button>
+            <button id="voice-record-btn" class="border-0 bg-transparent text-muted ms-2 ps-1">
+                <i class="bi bi-mic fs-4 text-muted" id="mic-btn-icon"></i>
+                <div id="recording-pulse" class="spinner-grow text-danger spinner-grow-sm" role="status"
+                    style="display: none;"></div>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Reused Modal -->
+<div class="modal fade" id="newRoomModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-success text-white border-0">
+                <h5 class="modal-title">New Chat Room</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4 bg-light">
+                <form method="post" action="{% url 'chat_rooms' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label text-muted small fw-bold">Chat Name</label>
+                        <input type="text" name="room_name"
+                            class="form-control form-control-lg border-0 shadow-sm rounded-3"
+                            placeholder="Enter group name" required pattern="^\w+$"
+                            title="Only alphanumeric characters and underscores are allowed.">
+                    </div>
+                    <button type="submit"
+                        class="btn btn-success w-100 py-2 fw-bold text-uppercase shadow-sm rounded-pill mt-3">Start
+                        Chat</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{{ room.name|json_script:"room-name" }}
+{{ user.username|json_script:"username" }}
+<script>
+    const roomName = JSON.parse(document.getElementById('room-name').textContent);
+    const username = JSON.parse(document.getElementById('username').textContent);
+
+    const chatSocket = new WebSocket(
+        'ws://' + window.location.host + '/ws/chat/' + roomName + '/'
+    );
+
+    const chatLog = document.getElementById('chat-log');
+    chatLog.scrollTop = chatLog.scrollHeight; // Scroll to bottom initially
+
+    const chatInput = document.getElementById('chat-message-input');
+    const sendBtnIcon = document.getElementById('send-btn-icon');
+    const sendBtn = document.getElementById('chat-message-submit');
+    const micBtnIcon = document.getElementById('mic-btn-icon');
+    const micBtn = document.getElementById('voice-record-btn');
+    const recordingPulse = document.getElementById('recording-pulse');
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    const fileInput = document.getElementById('file-input');
+    const uploadOverlay = document.getElementById('upload-overlay');
+
+    // Actions
+    function deleteMessage(msgId) {
+        if (confirm("Delete this message for everyone?")) {
+            chatSocket.send(JSON.stringify({
+                'type': 'delete_message',
+                'msg_id': msgId
+            }));
+        }
+    }
+
+    function reactMessage(msgId, reaction) {
+        chatSocket.send(JSON.stringify({
+            'type': 'react_message',
+            'msg_id': msgId,
+            'reaction': reaction
+        }));
+    }
+
+    // Toggle send / mic icon
+    chatInput.addEventListener('input', () => {
+        if (chatInput.value.trim() !== '') {
+            sendBtn.style.display = 'inline-block';
+            micBtn.style.display = 'none';
+        } else {
+            sendBtn.style.display = 'none';
+            micBtn.style.display = 'inline-block';
+        }
+    });
+    // Trigger input once to set correct state
+    chatInput.dispatchEvent(new Event('input'));
+
+    chatSocket.onmessage = function (e) {
+        const data = JSON.parse(e.data);
+
+        // Handle typing indicator
+        if (data.type === 'typing') {
+            const typingId = 'typing-' + data.username;
+            let typingEl = document.getElementById(typingId);
+
+            if (data.username !== username) {
+                if (data.is_typing) {
+                    if (!typingEl) {
+                        typingEl = document.createElement('div');
+                        typingEl.id = typingId;
+                        typingEl.className = 'w-100 position-relative z-1 mb-2 typing-anim-container ms-2';
+                        typingEl.innerHTML = `
+                        <div class="message-wrapper message-in">
+                            <div class="message-bubble shadow-sm" style="padding: 12px 16px; min-width: 60px;">
+                                <div class="message-sender">${data.username}</div>
+                                <div class="typing-dots d-flex gap-1 mt-1">
+                                    <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+                                </div>
+                            </div>
+                        </div>`;
+                        chatLog.appendChild(typingEl);
+                        chatLog.scrollTop = chatLog.scrollHeight;
+                    }
+                } else {
+                    if (typingEl) typingEl.remove();
+                }
+            }
+            return;
+        }
+
+        // Handle Msg Reactions
+        if (data.type === 'message_reacted') {
+            const badge = document.getElementById('reaction-' + data.msg_id);
+            const badgeText = document.getElementById('reaction-text-' + data.msg_id);
+            if (badge && badgeText) {
+                if (data.reaction) {
+                    badge.style.display = 'block';
+                    badgeText.innerText = data.reaction;
+                } else {
+                    badge.style.display = 'none';
+                    badgeText.innerText = '';
+                }
+            }
+            return;
+        }
+
+        // Handle Msg Deletion
+        if (data.type === 'message_deleted') {
+            const wrapper = document.getElementById('msg-wrapper-' + data.msg_id);
+            if (wrapper) {
+                const bubble = wrapper.querySelector('.message-bubble');
+                // find time
+                const timeHtml = bubble.querySelector('.message-time').outerHTML;
+                // keep tail
+                const tailHtml = bubble.querySelector('.tail-container').outerHTML;
+
+                bubble.innerHTML = tailHtml + '<div class="message-text pe-5 fst-italic text-muted">🚫 This message was deleted</div>' + timeHtml;
+            }
+            return;
+        }
+
+        // Handle Status
+        if (data.type === 'user_status') {
+            const statusMsg = document.createElement('div');
+            statusMsg.className = 'text-center w-100 position-relative z-1 my-2';
+            statusMsg.innerHTML = `<span class="bg-white rounded-pill px-3 py-1 shadow-sm text-muted" style="font-size: 0.8rem;">${data.username} is ${data.status}</span>`;
+            chatLog.appendChild(statusMsg);
+            chatLog.scrollTop = chatLog.scrollHeight;
+            return;
+        }
+
+        // Handle Chat Message
+        const typingEl = document.getElementById('typing-' + data.username);
+        if (typingEl) typingEl.remove();
+
+        // Remove system messages on first chat
+        const noMessages = document.querySelectorAll('#no-messages, .system-msg');
+        noMessages.forEach(el => el.remove());
+
+        const isMe = data.username === username;
+        const msgWrapper = document.createElement('div');
+        msgWrapper.className = 'message-wrapper position-relative z-1 ' + (isMe ? 'message-out' : 'message-in');
+        msgWrapper.id = 'msg-wrapper-' + data.msg_id;
+        msgWrapper.setAttribute('data-msg-id', data.msg_id);
+
+        const msgBubble = document.createElement('div');
+        msgBubble.className = 'message-bubble shadow-sm position-relative parent-hover-actions';
+
+        // Add tail
+        const tail = document.createElement('span');
+        tail.className = 'tail-container';
+        msgBubble.appendChild(tail);
+
+        let innerHTML = '';
+
+        // Actions Menu
+        innerHTML += `<div class="message-actions position-absolute d-none bg-white rounded shadow-sm px-1 z-3" style="top: -15px; right: 0;">
+                        <span class="cursor-pointer mx-1" onclick="reactMessage(${data.msg_id}, '👍')">👍</span>
+                        <span class="cursor-pointer mx-1" onclick="reactMessage(${data.msg_id}, '❤️')">❤️</span>
+                        <span class="cursor-pointer mx-1" onclick="reactMessage(${data.msg_id}, '😂')">😂</span>`;
+        if (isMe) {
+            innerHTML += `<span class="cursor-pointer mx-1 border-start ps-1 text-danger" onclick="deleteMessage(${data.msg_id})"><i class="bi bi-trash" title="Delete"></i></span>`;
+        }
+        innerHTML += `</div>`;
+
+
+        if (!isMe) {
+            innerHTML += '<div class="message-sender">' + data.username + '</div>';
+        }
+
+        // Handle attachment render
+        if (data.attachment_url) {
+            innerHTML += '<div class="message-attachment mb-1 mt-1">';
+            if (data.attachment_type === 'image') {
+                innerHTML += `<img src="${data.attachment_url}" class="img-fluid rounded" style="max-height: 250px;">`;
+            } else if (data.attachment_type === 'video') {
+                innerHTML += `<video src="${data.attachment_url}" controls class="img-fluid rounded" style="max-height: 250px;"></video>`;
+            } else if (data.attachment_type === 'audio') {
+                innerHTML += `<audio src="${data.attachment_url}" controls style="max-width: 250px;"></audio>`;
+            } else {
+                innerHTML += `<a href="${data.attachment_url}" target="_blank" class="d-flex align-items-center text-decoration-none">
+                                <i class="bi bi-file-earmark-fill fs-3 text-secondary me-2"></i>
+                                <span class="text-truncate" style="max-width: 200px;">File Attachment</span>
+                              </a>`;
+            }
+            innerHTML += '</div>';
+        }
+
+        if (data.message) {
+            innerHTML += '<div class="message-text pe-5">' + data.message + '</div>';
+        }
+
+        // Reaction Badge
+        innerHTML += `<div class="reaction-badge position-absolute" id="reaction-${data.msg_id}" style="bottom: -12px; right: 10px; background: white; border-radius: 12px; padding: 2px 4px; font-size: 0.8rem; box-shadow: 0 1px 2px rgba(0,0,0,0.2); z-index: 2; display: none;">
+                        <span id="reaction-text-${data.msg_id}"></span>
+                      </div>`;
+
+        let timeStampStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        if (data.timestamp) {
+            try { timeStampStr = data.timestamp.split(' ')[1].substring(0, 5); } catch (e) { }
+        }
+
+        let timeHtml = '<div class="message-time position-absolute bottom-0 end-0 mb-1 me-2 d-flex align-items-end" style="background: rgba(255,255,255,0.4); border-radius: 4px; padding: 0 4px;">' + timeStampStr;
+        if (isMe) {
+            timeHtml += '<i class="bi bi-check2-all ms-1 text-primary fs-6 lh-1" style="margin-bottom: -1px;"></i>';
+        }
+        timeHtml += '</div>';
+
+        msgBubble.innerHTML += innerHTML + timeHtml;
+        msgWrapper.appendChild(msgBubble);
+        chatLog.appendChild(msgWrapper);
+
+        chatLog.scrollTop = chatLog.scrollHeight;
+    };
+
+    chatSocket.onclose = function (e) {
+        console.error('Chat socket closed unexpectedly');
+    };
+
+    let typingTimer;
+    chatInput.onkeyup = function (e) {
+        if (e.keyCode === 13) {  // enter, return
+            document.getElementById('chat-message-submit').click();
+        } else {
+            chatSocket.send(JSON.stringify({
+                'type': 'typing',
+                'is_typing': true
+            }));
+            clearTimeout(typingTimer);
+            typingTimer = setTimeout(() => {
+                chatSocket.send(JSON.stringify({
+                    'type': 'typing',
+                    'is_typing': false
+                }));
+            }, 2000);
+        }
+    };
+
+    document.getElementById('chat-message-submit').onclick = function (e) {
+        e.preventDefault();
+        const message = chatInput.value.trim();
+        if (message) {
+            chatSocket.send(JSON.stringify({
+                'type': 'chat_message',
+                'message': message
+            }));
+            chatInput.value = '';
+            chatInput.dispatchEvent(new Event('input')); // reset icons
+
+            chatSocket.send(JSON.stringify({
+                'type': 'typing',
+                'is_typing': false
+            }));
+            clearTimeout(typingTimer);
+        }
+    };
+
+    // --- Media Upload Logic (Photos, Videos, Documents) ---
+    fileInput.addEventListener('change', async function () {
+        if (!this.files || this.files.length === 0) return;
+        const file = this.files[0];
+
+        let attachType = 'file';
+        if (file.type.startsWith('image/')) attachType = 'image';
+        else if (file.type.startsWith('video/')) attachType = 'video';
+        else if (file.type.startsWith('audio/')) attachType = 'audio';
+
+        uploadFile(file, attachType);
+        this.value = ''; // Reset
+    });
+
+    async function uploadFile(file, attachType) {
+        uploadOverlay.style.setProperty('display', 'flex', 'important');
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('attachment_type', attachType);
+
+        try {
+            await fetch(`/chat/${roomName}/upload/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrfToken },
+                body: formData
+            });
+        } catch (e) {
+            console.error(e);
+            alert('Upload failed');
+        }
+        uploadOverlay.style.setProperty('display', 'none', 'important');
+    }
+
+    // --- Voice Recording Logic ---
+    let mediaRecorder;
+    let audioChunks = [];
+
+    micBtn.onmousedown = startRecording;
+    micBtn.ontouchstart = startRecording;
+    micBtn.onmouseup = stopRecording;
+    micBtn.ontouchend = stopRecording;
+
+    async function startRecording(e) {
+        e.preventDefault();
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = event => {
+                    audioChunks.push(event.data);
+                };
+
+                mediaRecorder.onstop = () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                    // Provide a dummy filename
+                    audioBlob.name = 'voice_message.webm';
+                    uploadFile(audioBlob, 'audio');
+                    stream.getTracks().forEach(track => track.stop()); // release mic
+                };
+
+                mediaRecorder.start();
+                micBtnIcon.style.display = 'none';
+                recordingPulse.style.display = 'inline-block';
+            } catch (e) {
+                console.error("Mic access denied", e);
+                alert("Microphone access is required to send voice messages.");
+            }
+        } else {
+            alert('Your browser does not support audio recording.');
+        }
+    }
+
+    function stopRecording(e) {
+        e.preventDefault();
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+            mediaRecorder.stop();
+            micBtnIcon.style.display = 'inline-block';
+            recordingPulse.style.display = 'none';
+        }
+    }
+
+    // --- In-Chat Search Logic ---
+    const chatSearchToggle = document.getElementById('chat-search-toggle');
+    const inChatSearchBar = document.getElementById('in-chat-search-bar');
+    const closeChatSearch = document.getElementById('close-chat-search');
+    const inChatSearchInput = document.getElementById('in-chat-search-input');
+
+    chatSearchToggle.addEventListener('click', () => {
+        inChatSearchBar.classList.toggle('d-none');
+        if (!inChatSearchBar.classList.contains('d-none')) {
+            inChatSearchInput.focus();
+        } else {
+            // Reset search when closing
+            inChatSearchInput.value = '';
+            inChatSearchInput.dispatchEvent(new Event('input'));
+        }
+    });
+
+    closeChatSearch.addEventListener('click', () => {
+        inChatSearchBar.classList.add('d-none');
+        inChatSearchInput.value = '';
+        inChatSearchInput.dispatchEvent(new Event('input'));
+    });
+
+    inChatSearchInput.addEventListener('input', function () {
+        const query = this.value.toLowerCase();
+        const messages = document.querySelectorAll('.message-wrapper');
+
+        messages.forEach(msg => {
+            const textElement = msg.querySelector('.message-text');
+            if (textElement && textElement.textContent.toLowerCase().includes(query)) {
+                // Keep the entire message bubble wrapper visible
+                msg.style.display = 'flex';
+                // highlight matching text via yellow background if querying, reset if empty
+                if (query) {
+                    msg.classList.add('search-highlight-border');
+                } else {
+                    msg.classList.remove('search-highlight-border');
+                }
+            } else if (textElement) {
+                // only hide messages that HAVE text but don't match. don't hide media-only messages unless desired?
+                // actually, let's hide everything that doesn't match the text.
+                msg.style.display = query ? 'none' : 'flex';
+                msg.classList.remove('search-highlight-border');
+            } else {
+                // Audio/Image messages without text
+                msg.style.display = query ? 'none' : 'flex';
+            }
+        });
+    });
+
+    // --- Search Filter Logic (Sidebar) ---
+    const searchInput = document.getElementById('chat-search-input');
+    const chatItems = document.querySelectorAll('.wa-chat-item');
+
+    if (searchInput) {
+        searchInput.addEventListener('input', function () {
+            const query = this.value.toLowerCase();
+            chatItems.forEach(item => {
+                const title = item.querySelector('h6').textContent.toLowerCase();
+                if (title.includes(query)) {
+                    item.parentElement.style.display = 'block';
+                } else {
+                    item.parentElement.style.display = 'none';
+                }
+            });
+        });
+    }
+</script>
+{% endblock %}
